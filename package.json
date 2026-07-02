@@ -1,0 +1,41 @@
+{
+  "name": "openvid-upload-pipeline",
+  "version": "1.1.0",
+  "description": "Pipeline OpenVid → S3 → CloudFront → PostgreSQL",
+  "main": "pipeline.js",
+  "scripts": {
+    "install:server": "bash scripts/install.sh",
+    "server": "node pipeline.js server",
+    "ingest": "node pipeline.js ingest",
+    "download": "node pipeline.js download",
+    "extract": "node pipeline.js extract",
+    "convert": "node pipeline.js convert",
+    "index": "node pipeline.js index",
+    "hf": "node pipeline.js hf",
+    "upload": "node pipeline.js upload",
+    "embed": "node pipeline.js embed",
+    "insert": "node pipeline.js insert",
+    "run": "node pipeline.js run",
+    "local": "node pipeline.js local",
+    "retry": "node pipeline.js retry",
+    "status": "node pipeline.js status",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
+    "@aws-sdk/lib-storage": "^3.758.0",
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "hyparquet": "^1.26.1",
+    "hyparquet-compressors": "^1.1.1",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0"
+  }
+}

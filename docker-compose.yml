@@ -1,0 +1,79 @@
+# OpenVid Upload Pipeline — Apple Silicon (M3 Max) / linux/arm64
+#
+# Uso:
+#   cp .env.example .env          # credenciais AWS, Supabase, OpenAI
+#   docker compose --profile setup run --rm setup   # baixa parquets HF (~1.5GB)
+#   docker compose up -d pipeline                   # inicia o server
+#   docker compose logs -f pipeline
+#   docker compose run --rm pipeline node pipeline.js status
+
+name: openvid-pipeline
+
+services:
+  # Prefetch: parquets HF (+ RIFE se EXTEND_METHOD=rife)
+  setup:
+    build: .
+    platform: linux/arm64
+    profiles: ["setup"]
+    env_file: .env
+    environment:
+      HF_CACHE_DIR: /app/persist/hf_cache
+      DATA_DIR: /app/persist/data
+      ZIPS_DIR: /app/persist/data/zips
+      EXTEND_CACHE_DIR: /app/persist/.extend_cache
+      RIFE_DIR: /app/tools/rife-ncnn-vulkan-linux
+    volumes:
+      - ./docker-data:/app/persist
+      - rife-tools:/app/tools
+    command: ["bash", "scripts/docker-setup.sh"]
+
+  pipeline:
+    build: .
+    platform: linux/arm64
+    env_file: .env
+    environment:
+      # Persistência dentro do volume montado
+      DATA_DIR: /app/persist/data
+      ZIPS_DIR: /app/persist/data/zips
+      HF_CACHE_DIR: /app/persist/hf_cache
+      EXTEND_CACHE_DIR: /app/persist/.extend_cache
+      CONVERT_CACHE_DIR: /app/persist/.convert_cache
+      PIPELINE_DB_PATH: /app/persist/pipeline.db
+      RIFE_DIR: /app/tools/rife-ncnn-vulkan-linux
+      USE_WGET: "false"
+      EXTEND_METHOD: ffmpeg
+      # M3 Max — concorrência mais alta que MacBook Air 8GB
+      EXTEND_CONCURRENCY: "8"
+      UPLOAD_CONCURRENCY: "8"
+      HF_CONCURRENCY: "16"
+      OPENAI_CONCURRENCY: "8"
+      CONVERT_CONCURRENCY: "4"
+      OPENVID_PART_START: "3"
+    volumes:
+      - ./docker-data:/app/persist
+      - rife-tools:/app/tools
+    restart: unless-stopped
+    command: ["node", "pipeline.js", "server"]
+
+  # Comandos avulsos (status, retry, etc.)
+  cli:
+    build: .
+    platform: linux/arm64
+    profiles: ["cli"]
+    env_file: .env
+    environment:
+      DATA_DIR: /app/persist/data
+      ZIPS_DIR: /app/persist/data/zips
+      HF_CACHE_DIR: /app/persist/hf_cache
+      EXTEND_CACHE_DIR: /app/persist/.extend_cache
+      CONVERT_CACHE_DIR: /app/persist/.convert_cache
+      PIPELINE_DB_PATH: /app/persist/pipeline.db
+      USE_WGET: "false"
+    volumes:
+      - ./docker-data:/app/persist
+      - rife-tools:/app/tools
+    entrypoint: ["node", "pipeline.js"]
+    command: ["status"]
+
+volumes:
+  rife-tools:
